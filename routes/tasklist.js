@@ -6,10 +6,29 @@ const router = express.Router()
 
 router.get('/',(req,res)=>{
     res.status(200).json({
-        status: true,
+        success: true,
         data:tasks
     })
 })
+
+router.get('/:id', (req,res)=>{
+    const {id} = req.params;
+    const spec = tasks.find((each)=>each.id === id)
+
+    if(spec){
+        res.status(200).json({
+            success:true,
+            data: spec
+        })
+    }else{
+        res.status(404).json({
+            success:false,
+            message:`Id not found for id:${id}`
+        })
+    }
+})
+
+
 
 router.post('/', (req,res)=>{
     const {id, title, desc, status} = req.body;
@@ -36,5 +55,57 @@ router.post('/', (req,res)=>{
     })
 })
 
+
+router.put('/:id', (req,res)=>{
+    const {id} = req.params;
+    const {dataa} = req.body;
+    
+
+    const userid = tasks.find((each)=>each.id === id)
+
+    if(userid){
+        const updateData = tasks.map((item)=>{
+            if(item.id === id){
+                return  {
+                    ...item,
+                    ...dataa
+                }
+            }
+            return item
+        })
+        res.status(200).json({
+            success:true,
+            data: updateData
+        })
+    }else{
+        res.status(404).json({
+            success:false,
+            message:`${id} doesnt match`
+        })
+    }
+
+
+})
+
+router.delete('/:id',(req,res)=>{
+    const {id} = req.params;
+
+    const task = tasks.find((each)=>each.id === id)
+   
+    
+    if(task){
+        const updateTask = tasks.filter((item)=>item.id !== id)
+
+        res.status(200).json({
+            success:true,
+            data:updateTask
+        })
+    }else{
+        res.status(404).json({
+            success:false,
+            message:`${id} not found`
+        })
+    }
+})
 
 module.exports = router;
