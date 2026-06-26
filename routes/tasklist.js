@@ -1,19 +1,34 @@
 const express = require('express')
 const {tasks} = require('../data/taskdata')
+const fs = require('fs')
+const path = require('path')
+const crypto = require('crypto')
+
 
 const router = express.Router()
 
 
+const readingData = ()=>{
+    const data = fs.readFileSync(path.join(__dirname, '../data/taskdata.json'),'utf-8')
+    return JSON.parse(data)
+}
+
+const writingData = (data)=>{
+    fs.writeFileSync(path.join(__dirname, '../data/taskdata.json'),JSON.stringify(data, null, 2),'utf-8')
+}
+
 router.get('/',(req,res)=>{
+    const dataFile = readingData()
     res.status(200).json({
         success: true,
-        data:tasks
+        data:dataFile.tasks  
     })
 })
 
 router.get('/:id', (req,res)=>{
     const {id} = req.params;
-    const spec = tasks.find((each)=>each.id === id)
+    const dataFile = readingData();
+    const spec = dataFile.tasks.find((each)=>each.id === id)
 
     if(spec){
         res.status(200).json({
@@ -32,7 +47,7 @@ router.get('/:id', (req,res)=>{
 
 router.post('/', (req,res)=>{
     const {id, title, desc, status} = req.body;
-
+    const dataFile = readingData()
     if(!title || !desc || !status){
         return res.status(400).json({
             success:false,
@@ -40,65 +55,62 @@ router.post('/', (req,res)=>{
         })
     }
     const task = tasks.find((each)=> each.id === id)
-    if(task){
-        res.status(409).json({
-            success:false,
-            message:"Id already exists"
-        })
+
+    const newTask = {
+        id:crypto.randomUUID(),
+        title, desc, status
     }
 
-    tasks.push({id, title, desc, status})
+    dataFile.tasks.push(newTask)
+    writingData(dataFile)
 
     res.status(201).json({
         success:true,
-        data:tasks
+        data:newTask
     })
 })
 
 
 router.put('/:id', (req,res)=>{
     const {id} = req.params;
-    const {dataa} = req.body;
-    
+    const newUpdate = req.body;
+    const dataFile = readingData();
+    const userid = dataFile.tasks.findIndex((each)=>each.id === id)
 
-    const userid = tasks.find((each)=>each.id === id)
+    if(userid!==-1){
+        dataFile.tasks[userid] = {
+            ...dataFile.tasks[userid],
+            ...newUpdate,
+            id:dataFile.tasks[userid].id
+        }
 
-    if(userid){
-        const updateData = tasks.map((item)=>{
-            if(item.id === id){
-                return  {
-                    ...item,
-                    ...dataa
-                }
-            }
-            return item
-        })
+        writingData(dataFile)
+
         res.status(200).json({
             success:true,
-            data: updateData
+            data:dataFile.tasks[userid]
         })
     }else{
         res.status(404).json({
             success:false,
-            message:`${id} doesnt match`
+            message:`${id} doesn't match`
         })
     }
-
-
 })
 
 router.delete('/:id',(req,res)=>{
     const {id} = req.params;
-
-    const task = tasks.find((each)=>each.id === id)
+    const dataFile = readingData()
+    const task = dataFile.tasks.some((each)=>each.id === id)
    
     
     if(task){
-        const updateTask = tasks.filter((item)=>item.id !== id)
+        dataFile.tasks = dataFile.tasks.filter((item)=>{item.id !== id})
+        writingData(dataFile)
 
         res.status(200).json({
             success:true,
-            data:updateTask
+            data:"Task Deleted Successfully"
         })
     }else{
         res.status(404).json({
